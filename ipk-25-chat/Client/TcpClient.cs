@@ -7,39 +7,30 @@ using ProtocolType = ipk_25_chat.Enums.MessageEnums.ProtocolType;
 
 namespace ipk_25_chat.Client;
 
-public class TcpClient(string serverIp, int serverPort) : IClient
+public class TcpClient(string serverIp, int serverPort) : ClientBase
 {
-    private Thread? _clientThread;
-    private Thread? _readerThread;
     private NetworkStream? _stream;
-    private Message.Message _lastServerMessage = new Message.Message(ProtocolType.Tcp, null);
-    private string _displayName = "GREGORY";
-
-    private bool _isRunning;
-    private Automata.Automata _automata = new Automata.Automata();
-    
-    public void Start()
-    {
-        _clientThread = new Thread(new ThreadStart(Work));
-        _clientThread.Start();
-        _isRunning = true;
-
-    }
-    private void Work()
+    protected override void Work()
     {
         var hostIp = Dns.GetHostEntry(serverIp).AddressList[0];
         Console.Error.WriteLine(hostIp.ToString());
         Console.Error.WriteLine(serverIp);
         var client = new System.Net.Sockets.TcpClient(hostIp.ToString(), serverPort);
+
         Console.Error.WriteLine("Connected to server.");
         _stream = client.GetStream();
         StartReader();
 
-        while (_isRunning)
+        while (IsRunning)
         {
-            if (_automata.State == States.End) break;
+            if (Automata.State == States.End)
+            {
+                Console.Error.WriteLine("WORK: End state detected.");
+                IsRunning = false;
+                break;
+            }
+
             var msg = Console.ReadLine();
-            Console.Error.WriteLine("\n\n\ninput: " + msg);
 
             try
             {
@@ -51,17 +42,17 @@ public class TcpClient(string serverIp, int serverPort) : IClient
             }
         }
 
-        //SendByeMessage();
+        Console.Error.WriteLine("CLOSING CLIENT");
         client.Close();
     }
 
-    public void SendMessage(string message)
+    public override void SendMessage(string message)
     {
-        using var writer = new StreamWriter(_stream!, Encoding.ASCII);
-        //writer.AutoFlush = true;
+        var writer = new StreamWriter(_stream!, Encoding.ASCII);
+        writer.AutoFlush = true;
         var msg = new Message.Message(ProtocolType.Tcp, null);
-
-        var strToSend = msg.CreateTcpMessage(message, _displayName);
+        
+        var strToSend = msg.CreateTcpMessage(message, DisplayName);
         if (msg.Type == MessageTypes.NoMessage)
         {
             Console.WriteLine("Inputted msg not expected");
@@ -72,89 +63,68 @@ public class TcpClient(string serverIp, int serverPort) : IClient
              Console.WriteLine("Malformed msg inputted");
              return;
         }
-        if (msg.Type == MessageTypes.Bye) _isRunning = false;
+        if (msg.Type == MessageTypes.Bye) IsRunning = false;
         if (msg.Type == MessageTypes.Rename)
         {
-            _displayName = msg.DisplayName;
+            DisplayName = msg.DisplayName;
+            Console.WriteLine("Name successfully changed to: " + DisplayName);
+
             return;
         }
 
-        if (msg.Type != _automata.ExpectedMessageType 
+        if (msg.Type != Automata.ExpectedMessageType 
             &&
-            !(_automata.State == States.Open && msg.Type == MessageTypes.Msg))
+            !(Automata.State == States.Open && msg.Type == MessageTypes.Msg)
+            &&
+            msg.Type != MessageTypes.Bye)
         {
             Console.Error.WriteLine("SEND MESSAGE: Unexpected message type: " + msg.Type);
             return;
         }
-        if (_automata.State == States.End) return;
-
+        if (Automata.State == States.End) return;
+        if (msg.Type == MessageTypes.Join) Automata.GoToJoinState();
         writer.WriteLine(strToSend);
 
-        
-
-        // TODO: if msg rename -> set display name + set initially
     }
 
-    private void SendByeMessage()
-    {
-        using var writer = new StreamWriter(_stream!, Encoding.ASCII);
-        //writer.AutoFlush = true;
-        var msg = new Message.Message(ProtocolType.Tcp, null);
-        var msgStr = msg.CreateByeMessage(_displayName);
 
-        writer.WriteLine(msgStr);
-    }
-
-    private void StartReader()
+    protected override void ReadMessage()
     {
-        _readerThread = new Thread(new ThreadStart(ReadMessage));
-        _readerThread.Start();
-        Console.Error.WriteLine("Reader thread started");
-    }
-
-    private void SetDisplayName(string name)
-    {
-        _displayName = name;
-    }
-
-    private void ReadMessage()
-    {
-        while (_isRunning)
+        while (IsRunning)
         {
-            using var reader = new StreamReader(_stream!, Encoding.ASCII);
+            var reader = new StreamReader(_stream!, Encoding.ASCII);
             string response = "";
 
             try
             {
-                response = ReadLoop(reader);
+                response = reader.ReadLine();
+                
             }
             catch (Exception e)
             {
-                Console.Error.WriteLine("Error reading from server: " + e.Message);
-                _isRunning = false;
+                if (IsRunning)
+                {
+                    Console.Error.WriteLine("Error reading from server: " + e.Message);
+                    IsRunning = false;
+
+                }
                 break;
             }
 
-            Console.Error.WriteLine("RECIEVED MSG: " + response);
+            Console.Error.WriteLine("READER RECEIVED: " + response);
 
             var toParse = new Message.Message(ProtocolType.Tcp, response);
             toParse.ParseMessage();
-            _lastServerMessage = toParse;
-            _automata.NextState(_lastServerMessage);
-            Thread.Sleep(1000);
+            LastServerMessage = toParse;
+            Automata.NextState(LastServerMessage);
+
+            if (Automata.State == States.End)
+            {
+                IsRunning = false;
+                Console.Error.WriteLine("READER: End state detected.");
+                break;
+            }
+            //Thread.Sleep(1000);
         }
     }
-
-    private string ReadLoop(StreamReader reader)
-    {
-        string response = "";
-        while (reader.Peek() != -1)
-        {
-            var line = reader.ReadLine();
-            if (line == " ") continue;
-            response += line;
-        }
-        return response;
-    }
-
 }

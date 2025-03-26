@@ -6,7 +6,7 @@ namespace ipk_25_chat.Automata;
 
 public class Automata : IAutomata
 {
-    public States State = States.Start;
+    public States State = States.Auth;
     public MessageTypes ExpectedMessageType = MessageTypes.Auth;
 
     public MessageTypes NextState(Message.Message inMsg) // checks if the reply is valid and changes state
@@ -42,9 +42,10 @@ public class Automata : IAutomata
                     ret = MessageTypes.Err;
                 }
                 else if (inMsg.Type == MessageTypes.Msg) State = States.Open;
+                else if (inMsg.Type == MessageTypes.Join) State = States.Join;
                 else EPrint(inMsg, State);
                     // allowed to send messages in open or join state
-
+                ExpectedMessageType = MessageTypes.Join;
                 break;
 
             case States.Join:
@@ -53,6 +54,7 @@ public class Automata : IAutomata
                 else if (inMsg.Type == MessageTypes.Reply) State = States.Open;
                 else EPrint(inMsg, State);
 
+                ExpectedMessageType = MessageTypes.Join;
                 break;
 
             case States.End:

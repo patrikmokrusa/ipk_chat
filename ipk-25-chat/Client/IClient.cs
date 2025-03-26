@@ -3,6 +3,7 @@
 public interface IClient
 {
     void Start();
+    void Stop();
 
     void SendMessage(string message);
 }

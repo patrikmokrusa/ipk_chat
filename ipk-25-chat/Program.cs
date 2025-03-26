@@ -8,7 +8,8 @@ class Program
     {
 
         //Dns.GetHostAddresses("anton5.fit.vutbr.cz");
-        var client = new Client.TcpClient("anton5.fit.vutbr.cz", 4567);
+        //var client = new Client.TcpClient("anton5.fit.vutbr.cz", 4567);
+        var client = new Client.UdpClient("anton5.fit.vutbr.cz", 4567, 250, 3);
 
         client.Start();
 
