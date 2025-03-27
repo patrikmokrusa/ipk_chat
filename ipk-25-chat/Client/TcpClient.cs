@@ -34,13 +34,15 @@ public class TcpClient(string serverIp, int serverPort) : ClientBase
 
             try
             {
-                SendMessage(msg);
+                if (msg != null) SendMessage(msg);
             }
             catch (Exception e)
             {
                 Console.Error.WriteLine("Error while writing to server: " + e.Message);
             }
         }
+        
+        
 
         Console.Error.WriteLine("CLOSING CLIENT");
         client.Close();
@@ -50,7 +52,7 @@ public class TcpClient(string serverIp, int serverPort) : ClientBase
     {
         var writer = new StreamWriter(_stream!, Encoding.ASCII);
         writer.AutoFlush = true;
-        var msg = new Message.Message(ProtocolType.Tcp, null);
+        var msg = new Message.Message(ProtocolType.Tcp);
         
         var strToSend = msg.CreateTcpMessage(message, DisplayName);
         if (msg.Type == MessageTypes.NoMessage)
@@ -66,7 +68,7 @@ public class TcpClient(string serverIp, int serverPort) : ClientBase
         if (msg.Type == MessageTypes.Bye) IsRunning = false;
         if (msg.Type == MessageTypes.Rename)
         {
-            DisplayName = msg.DisplayName;
+            DisplayName = msg.DisplayName!;
             Console.WriteLine("Name successfully changed to: " + DisplayName);
 
             return;
@@ -93,11 +95,11 @@ public class TcpClient(string serverIp, int serverPort) : ClientBase
         while (IsRunning)
         {
             var reader = new StreamReader(_stream!, Encoding.ASCII);
-            string response = "";
+            string response;
 
             try
             {
-                response = reader.ReadLine();
+                response = reader.ReadLine() ?? throw new InvalidOperationException("READER: read null");
                 
             }
             catch (Exception e)
@@ -114,7 +116,16 @@ public class TcpClient(string serverIp, int serverPort) : ClientBase
             Console.Error.WriteLine("READER RECEIVED: " + response);
 
             var toParse = new Message.Message(ProtocolType.Tcp, response);
-            toParse.ParseMessage();
+            try
+            {
+                toParse.ParseMessage();
+            }
+            catch (Exception e)
+            {
+                Console.Error.WriteLine("FAILED TO PARSE MSG: " + e.Message);
+                toParse.SetToMalformed();
+            }
+            
             LastServerMessage = toParse;
             Automata.NextState(LastServerMessage);
 

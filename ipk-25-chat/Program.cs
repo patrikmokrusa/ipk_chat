@@ -1,4 +1,6 @@
-﻿using System.Net;
+﻿using System;
+using System.Diagnostics;
+using System.Threading.Tasks;
 
 namespace ipk_25_chat;
 
@@ -7,20 +9,30 @@ class Program
     static void Main(string[] args)
     {
 
-        //Dns.GetHostAddresses("anton5.fit.vutbr.cz");
-        //var client = new Client.TcpClient("anton5.fit.vutbr.cz", 4567);
         var client = new Client.UdpClient("anton5.fit.vutbr.cz", 4567, 250, 3);
+        //var client = new Client.TcpClient("anton5.fit.vutbr.cz", 4567);
 
-        client.Start();
+        var t = client.Start();
+        Console.Error.WriteLine("Client task started");
 
-        //Console.WriteLine("input started.");
-        //while (true)
-        //{
-        //    var msg = Console.ReadLine();
-        //    Console.WriteLine("\n\n\ninput: " + msg);
-        //    //msg = msg.Trim('\n');
-        //    client.SendMessage(msg);
-        //}
+        var sigintReceived = false;
+
+
+        Console.CancelKeyPress += (_, ea) =>
+        {
+            Console.WriteLine("Received SIGINT (Ctrl+C)");
+            client.Stop();
+
+            // Tell .NET to not terminate the process
+            ea.Cancel = true;
+
+            sigintReceived = true;
+            Console.Error.WriteLine("Gracefully stopping client.");
+
+        };
+
+        t.Wait();
+        
 
     }
 }

@@ -32,8 +32,6 @@ public class Message
         if (protocol == ProtocolType.Tcp) _message = message;
         if (protocol == ProtocolType.Udp) _byteMessage = byteMessage;
 
-        //_message = ProtocolType.Udp ? TranslateMsgToString(message) : message;
-
     }
 
     public void ParseByteArray()
@@ -164,6 +162,7 @@ public class Message
 
             case MessageTypes.Ping:
                 throw new NotImplementedException("UDP not implemented");
+
             
         }
     }
@@ -296,7 +295,7 @@ public class Message
 
     private byte[] CreateUdpByeMessage(ushort messageId)
     {
-        var len = 3 + DisplayName.Length + 1;
+        var len = 3 + DisplayName!.Length + 1;
         var ret = new byte[len];
         ret[0] = 0xFF;
         var msgId = BitConverter.GetBytes(messageId);
@@ -345,7 +344,33 @@ public class Message
 
         _byteMessage = ret;
 
-        //Console.Error.WriteLine("MESSAGE: CONFIRM CREATED");
+        return ret;
+    }
+
+    public byte[] CreateUdpErrMessage(ushort refMsgId, string errStr, string displayName)
+    {
+        var len = 3 + displayName.Length + 1 + errStr.Length + 1;
+        MessageContent = errStr;
+        DisplayName = displayName;
+        var ret = new byte[len];
+        ret[0] = 0xFE;
+        var msgId = BitConverter.GetBytes(refMsgId);
+        ret[1] = msgId[1];
+        ret[2] = msgId[0];
+
+        var i = 3;
+        foreach (var b in GetVarLenMsgBytes(displayName))
+        {
+            ret[i] = b;
+            i++;
+        }
+        foreach (var b in GetVarLenMsgBytes(errStr))
+        {
+            ret[i] = b;
+            i++;
+        }
+        _byteMessage = ret;
+
         return ret;
     }
 
@@ -521,14 +546,10 @@ public class Message
         return _message;
     }
 
-    public bool ValidateMessage()
-    {
-        throw new NotImplementedException("Validation not implemented");
-    }
-
-    private void SetToMalformed()
+    public void SetToMalformed()
     {
         Type = MessageTypes.Malformed;
+        
     }
 
 

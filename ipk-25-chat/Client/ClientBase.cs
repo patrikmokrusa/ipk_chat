@@ -1,40 +1,41 @@
-﻿using System.Net.Sockets;
+﻿
 using ProtocolType = ipk_25_chat.Enums.MessageEnums.ProtocolType;
 
 namespace ipk_25_chat.Client;
 
 public abstract class ClientBase : IClient
 {
-    private Thread? _clientThread;
-    private Thread? _readerThread;
-    protected Message.Message LastServerMessage = new(ProtocolType.Tcp, null);
+    
+    protected Message.Message LastServerMessage = new(ProtocolType.Tcp);
     protected string DisplayName = "GREGORY";
     protected bool IsRunning;
     protected Automata.Automata Automata = new();
+    protected CancellationTokenSource CancelInputTokenSource = new();
 
-    public void Start()
+    public async Task Start()
     {
-        _clientThread = new Thread(new ThreadStart(Work));
-        _clientThread.Start();
         IsRunning = true;
+        await Task.Run(Work);
 
     }
 
     public void Stop()
     {
         IsRunning = false;
+        CancelInputTokenSource.Cancel();
     }
 
     protected abstract void Work();
     public abstract void SendMessage(string message);
 
-    protected void StartReader()
+    protected Task StartReader()
     {
-        _readerThread = new Thread(new ThreadStart(ReadMessage));
-        _readerThread.Start();
+        
+        var task = Task.Run(ReadMessage);
         Console.Error.WriteLine("Reader thread started");
+        return task;
     }
 
     protected abstract void ReadMessage();
-    //(string serverIp, int serverPort)
+
 }

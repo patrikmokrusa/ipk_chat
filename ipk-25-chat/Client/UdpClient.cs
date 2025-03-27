@@ -9,24 +9,22 @@ namespace ipk_25_chat.Client;
 public class UdpClient(string serverIp, int serverPort, int timeout, int retryCount) : ClientBase
 {
     private ushort _messageIdCounter;
-    private System.Net.Sockets.UdpClient? _client;
+    private readonly System.Net.Sockets.UdpClient _client = new(6969);
     private IPEndPoint? _endPoint;
-    private IPAddress? _hostIp;
+    private readonly IPAddress _hostIp = Dns.GetHostEntry(serverIp).AddressList[0];
     private ushort? _confirmedMessageId;
     private bool _byeSentFlag;
     protected override void Work()
     {
-        _hostIp = Dns.GetHostEntry(serverIp).AddressList[0];
+        
         Console.Error.WriteLine(_hostIp.ToString());
         Console.Error.WriteLine(serverIp);
-        _client = new System.Net.Sockets.UdpClient(6969);
-        //_client.Client.ReceiveTimeout = timeout;
-        //_client.Connect(hostIp.ToString(), serverPort);
+        
         _endPoint = new IPEndPoint(_hostIp, serverPort);
         Console.Error.WriteLine("Connected to server.");
         
         StartReader();
-
+        Console.Error.WriteLine("Starting to read.");
         while (IsRunning)
         {
             if (Automata.State == States.End)
@@ -36,8 +34,17 @@ public class UdpClient(string serverIp, int serverPort, int timeout, int retryCo
                 break;
             }
 
-            var msg = Console.ReadLine();
-            if (msg == null) continue;
+            var readTask = Console.In.ReadLineAsync(CancelInputTokenSource.Token);
+            
+            var msg = readTask.Result;
+            if (msg == null) Console.Error.WriteLine("READ ASYNC got result: null");
+
+
+            if (msg == null)
+            {
+                Thread.Sleep(100);
+                continue;
+            }
 
             try
             {
@@ -45,11 +52,14 @@ public class UdpClient(string serverIp, int serverPort, int timeout, int retryCo
             }
             catch (Exception e)
             {
-                Console.Error.WriteLine("Error while writing to server: " + e.Message);
+                Console.Error.WriteLine("Error while sending message to server: " + e.Message);
             }
         }
 
-        // TODO: HANDLE SEND BYE
+        if (!_byeSentFlag)
+        {
+            SendMessage("/bye");
+        }
 
         Console.Error.WriteLine("CLOSING CLIENT");
         _client.Close();
@@ -59,7 +69,7 @@ public class UdpClient(string serverIp, int serverPort, int timeout, int retryCo
     {
         var msg = new Message.Message(ProtocolType.Udp);
 
-        var ToSend = msg.CreateUdpMessage(message, _messageIdCounter, DisplayName);
+        var toSend = msg.CreateUdpMessage(message, _messageIdCounter, DisplayName);
         if (msg.Type == MessageTypes.Auth) DisplayName = msg.DisplayName!;
         if (msg.Type == MessageTypes.NoMessage)
         {
@@ -102,7 +112,7 @@ public class UdpClient(string serverIp, int serverPort, int timeout, int retryCo
         int retryCnt = 0;
         do
         {
-            _client.Send(ToSend, ToSend.Length, _endPoint);
+            _client.Send(toSend, toSend.Length, _endPoint);
             Thread.Sleep(timeout);
 
 
@@ -145,13 +155,26 @@ public class UdpClient(string serverIp, int serverPort, int timeout, int retryCo
                 break;
             }
 
-            if (universalPortEndPoint.Port != _endPoint.Port)
+            if (universalPortEndPoint.Port != _endPoint!.Port)
             {
                 _endPoint = universalPortEndPoint;
             }
 
             var toParse = new Message.Message(ProtocolType.Udp, null , response);
-            toParse.ParseByteArray();
+
+            try
+            {
+                toParse.ParseByteArray();
+            }
+            catch (Exception e)
+            {
+                Console.Error.WriteLine("FAILED TO PARSE MSG: " + e.Message);
+                toParse.SetToMalformed();
+                SendErr(_messageIdCounter, "Failed to parse message.");
+                IsRunning = false; 
+                break;
+            }
+
             LastServerMessage = toParse;
 
             if (toParse.Type == MessageTypes.Confirm)
@@ -189,10 +212,16 @@ public class UdpClient(string serverIp, int serverPort, int timeout, int retryCo
         else tmp = (ushort)refMessageId;
 
 
-            var msg = new Message.Message(ProtocolType.Udp);
+        var msg = new Message.Message(ProtocolType.Udp);
         var toSend = msg.CreateUdpConfirmMessage(tmp);
         _client.Send(toSend, _endPoint);
+    }
 
+    private void SendErr(ushort messageId, string errMsg)
+    {
+        var msg = new Message.Message(ProtocolType.Udp);
+        var toSend = msg.CreateUdpErrMessage(messageId, errMsg, DisplayName);
+        _client.Send(toSend, _endPoint);
     }
 
 }

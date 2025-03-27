@@ -2,7 +2,7 @@
 
 public interface IClient
 {
-    void Start();
+    Task Start();
     void Stop();
 
     void SendMessage(string message);
