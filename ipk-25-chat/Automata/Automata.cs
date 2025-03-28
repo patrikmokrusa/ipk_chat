@@ -21,7 +21,7 @@ public class Automata : IAutomata
                     State = States.Auth;
                     ret = MessageTypes.Auth;
                 }
-                else EPrint(inMsg, State);
+                else EPrintAndGoToEndState(inMsg, State);
                 break;
 
             case States.Auth:
@@ -31,7 +31,7 @@ public class Automata : IAutomata
                          inMsg.ReplyValue == false) ret = MessageTypes.Auth;
                 else if (inMsg.Type == MessageTypes.Reply &&
                          inMsg.ReplyValue == true) State = States.Open;
-                else EPrint(inMsg, State);
+                else EPrintAndGoToEndState(inMsg, State);
                 break;
 
             case States.Open:
@@ -43,7 +43,7 @@ public class Automata : IAutomata
                 }
                 else if (inMsg.Type == MessageTypes.Msg) State = States.Open;
                 else if (inMsg.Type == MessageTypes.Join) State = States.Join;
-                else EPrint(inMsg, State);
+                else EPrintAndGoToEndState(inMsg, State);
                     // allowed to send messages in open or join state
                 ExpectedMessageType = MessageTypes.Join;
                 break;
@@ -52,7 +52,7 @@ public class Automata : IAutomata
                 if (IsErrOrBye(inMsg)) State = States.End;
                 else if (inMsg.Type == MessageTypes.Msg) State = States.Join;
                 else if (inMsg.Type == MessageTypes.Reply) State = States.Open;
-                else EPrint(inMsg, State);
+                else EPrintAndGoToEndState(inMsg, State);
 
                 ExpectedMessageType = MessageTypes.Join;
                 break;
@@ -65,11 +65,12 @@ public class Automata : IAutomata
         return ret;
     }
 
-    private void EPrint(Message.Message inMsg, States state)
+    private void EPrintAndGoToEndState(Message.Message inMsg, States state)
     {
         var msgEnum = Enum.GetName(typeof(MessageTypes), inMsg.Type);
         var stateEmum = Enum.GetName(typeof(States), state);
         Console.Error.WriteLine("AUTOMATA: Unexpected message type: " + msgEnum + " in state: " + stateEmum);
+        State = States.End;
     }
 
     public bool GoToJoinState() // when user decides to join channel

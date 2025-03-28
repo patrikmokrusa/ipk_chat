@@ -5,6 +5,8 @@ namespace ipk_25_chat.Message;
 
 public class Message
 {
+    private bool _linuxEndLine = true;
+
     public MessageTypes Type = MessageTypes.NoMessage;
     public string? DisplayName;
     public bool? ReplyValue;
@@ -169,6 +171,7 @@ public class Message
 
     public byte[] CreateUdpMessage(string str, ushort messageId, string? displayName = "ForgotToSetName")
     {
+        if (str == null) throw new NullReferenceException("NO MESSAGE TO PARSE! GOT EMPTY MESSAGE");
         var parts = str.Split(" ");
         byte[] ret = new byte[1];
         switch (parts[0])
@@ -220,16 +223,21 @@ public class Message
                 break;
 
             default:
+                Type = MessageTypes.Msg;
+                DisplayName = displayName;
+                MessageContent = str;
 
                 if (str == "")
                 {
                     Type = MessageTypes.Malformed;
                     //return "MALFORMED";
                 }
+                if (MessageContent[0] == '/')
+                {
+                    Type = MessageTypes.Malformed;
+                    Console.WriteLine("ERROR: Unrecognized command.");
+                }
 
-                Type = MessageTypes.Msg;
-                DisplayName = displayName;
-                MessageContent = str;
 
                 ret = CreateUdpMsgMessage(messageId);
                 // normal message
@@ -445,6 +453,12 @@ public class Message
                     Type = MessageTypes.Malformed;
                     return "MALFORMED";
                 }
+                if (str[0] == '/')
+                {
+                    Type = MessageTypes.Malformed;
+                    Console.WriteLine("ERROR: Unrecognized command.");
+                    return "MALFORMED";
+                }
 
                 Type = MessageTypes.Msg;
                 DisplayName = displayName;
@@ -454,7 +468,20 @@ public class Message
                 // normal message
                 break;
         }
+
+        if (_linuxEndLine) ret += "\r";
         Console.Error.WriteLine("TCP MESSAGE CREATED: " + ret);
+        _message = ret;
+        return ret;
+    }
+
+    public string CreateTcpErrorMessage(string msgContent, string displayName)
+    {
+        var ret = "ERR FROM " + displayName + " IS " + msgContent;
+        if (_linuxEndLine) ret += "\r";
+        Type = MessageTypes.Err;
+        DisplayName = displayName;
+        MessageContent = msgContent;
         _message = ret;
         return ret;
     }
@@ -462,7 +489,7 @@ public class Message
     private string GetMessageContent(int msgStart, string msg)
     {
         string ret = "";
-        for (int i = msgStart; i < msg.Length -2; i++)
+        for (int i = msgStart; i < msg.Length; i++)
         {
             ret += msg[i];
         }
@@ -480,6 +507,7 @@ public class Message
             {
                 numberOfZeroBytes++;
                 if (numberOfZeroBytes == indexOfData) break;
+                ret = "";
                 continue;
             }
 
@@ -538,19 +566,13 @@ public class Message
         }
     }
 
-    public string CreateByeMessage(string displayName)
-    {
-        Type = MessageTypes.Bye;
-        DisplayName = displayName;
-        _message = "BYE FROM " + displayName;
-        return _message;
-    }
-
     public void SetToMalformed()
     {
         Type = MessageTypes.Malformed;
         
     }
+
+
 
 
 }

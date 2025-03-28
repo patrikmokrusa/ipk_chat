@@ -12,9 +12,10 @@ public class TcpClient(string serverIp, int serverPort) : ClientBase
     private NetworkStream? _stream;
     protected override void Work()
     {
+        Console.Error.WriteLine("TCP client Started Work.");
         var hostIp = Dns.GetHostEntry(serverIp).AddressList[0];
-        Console.Error.WriteLine(hostIp.ToString());
-        Console.Error.WriteLine(serverIp);
+        Console.Error.WriteLine("Target: " + serverIp);
+        Console.Error.WriteLine("Target Dns entry: " + hostIp);
         var client = new System.Net.Sockets.TcpClient(hostIp.ToString(), serverPort);
 
         Console.Error.WriteLine("Connected to server.");
@@ -41,8 +42,11 @@ public class TcpClient(string serverIp, int serverPort) : ClientBase
                 Console.Error.WriteLine("Error while writing to server: " + e.Message);
             }
         }
-        
-        
+
+        if (!ByeSentFlag)
+        {
+            HandleLastBye();
+        }
 
         Console.Error.WriteLine("CLOSING CLIENT");
         client.Close();
@@ -57,7 +61,7 @@ public class TcpClient(string serverIp, int serverPort) : ClientBase
         var strToSend = msg.CreateTcpMessage(message, DisplayName);
         if (msg.Type == MessageTypes.NoMessage)
         {
-            Console.WriteLine("Inputted msg not expected");
+            Console.WriteLine("Inputted msg not recognized");
             return;
         }
         if (msg.Type == MessageTypes.Malformed)
@@ -65,7 +69,12 @@ public class TcpClient(string serverIp, int serverPort) : ClientBase
              Console.WriteLine("Malformed msg inputted");
              return;
         }
-        if (msg.Type == MessageTypes.Bye) IsRunning = false;
+        if (msg.Type == MessageTypes.Auth) DisplayName = msg.DisplayName!;
+        if (msg.Type == MessageTypes.Bye)
+        {
+            IsRunning = false;
+            ByeSentFlag = true;
+        }
         if (msg.Type == MessageTypes.Rename)
         {
             DisplayName = msg.DisplayName!;
@@ -123,11 +132,28 @@ public class TcpClient(string serverIp, int serverPort) : ClientBase
             catch (Exception e)
             {
                 Console.Error.WriteLine("FAILED TO PARSE MSG: " + e.Message);
+                Console.WriteLine("ERROR: Malformed message received");
+                try
+                {
+                    SendError("Malformed message received.");
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine("Failed to send error message: " + ex.Message);
+                }
+
+                Environment.ExitCode = -1;
+                IsRunning = false;
+
                 toParse.SetToMalformed();
             }
+
+            
             
             LastServerMessage = toParse;
             Automata.NextState(LastServerMessage);
+
+            OutputMessageToUser(LastServerMessage);
 
             if (Automata.State == States.End)
             {
@@ -135,7 +161,28 @@ public class TcpClient(string serverIp, int serverPort) : ClientBase
                 Console.Error.WriteLine("READER: End state detected.");
                 break;
             }
-            //Thread.Sleep(1000);
+            
         }
     }
+
+    protected override void HandleLastBye()
+    {
+        SendMessage("/bye");
+        ByeSentFlag = true;
+    }
+
+    private void SendError(string message)
+    {
+        var writer = new StreamWriter(_stream!, Encoding.ASCII);
+        writer.AutoFlush = true;
+        var msg = new Message.Message(ProtocolType.Tcp);
+
+        var toSend = msg.CreateTcpErrorMessage(message, DisplayName);
+
+        writer.WriteLine(toSend);
+
+    }
+
+
+
 }

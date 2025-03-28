@@ -1,4 +1,5 @@
 ﻿
+using ipk_25_chat.Enums.MessageEnums;
 using ProtocolType = ipk_25_chat.Enums.MessageEnums.ProtocolType;
 
 namespace ipk_25_chat.Client;
@@ -10,7 +11,7 @@ public abstract class ClientBase : IClient
     protected string DisplayName = "GREGORY";
     protected bool IsRunning;
     protected Automata.Automata Automata = new();
-    protected CancellationTokenSource CancelInputTokenSource = new();
+    protected bool ByeSentFlag;
 
     public async Task Start()
     {
@@ -22,8 +23,13 @@ public abstract class ClientBase : IClient
     public void Stop()
     {
         IsRunning = false;
-        CancelInputTokenSource.Cancel();
+        HandleLastBye();
+        ByeSentFlag = true;
     }
+
+    protected abstract void HandleLastBye();
+
+
 
     protected abstract void Work();
     public abstract void SendMessage(string message);
@@ -37,5 +43,29 @@ public abstract class ClientBase : IClient
     }
 
     protected abstract void ReadMessage();
+
+    protected void OutputMessageToUser(Message.Message msg)
+    {
+        if (msg.Type == MessageTypes.Msg)
+        {
+            Console.WriteLine(msg.DisplayName + ": " + msg.MessageContent);
+        }
+        else if (msg.Type == MessageTypes.Reply)
+        {
+            if ((bool)msg.ReplyValue!)
+            {
+                Console.WriteLine("Action Success: " + msg.MessageContent);
+            }
+            else
+            {
+                Console.WriteLine("Action Failure: " + msg.MessageContent);
+            }
+        }
+        else if (msg.Type == MessageTypes.Err)
+        {
+            Console.WriteLine("ERROR FROM " + msg.DisplayName + ": " + msg.MessageContent);
+        }
+        
+    }
 
 }

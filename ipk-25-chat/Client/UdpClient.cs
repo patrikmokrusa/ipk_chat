@@ -1,4 +1,5 @@
-﻿using System.Net;
+﻿using System.Diagnostics;
+using System.Net;
 using System.Text;
 using ipk_25_chat.Enums.Automata;
 using ipk_25_chat.Enums.MessageEnums;
@@ -13,10 +14,10 @@ public class UdpClient(string serverIp, int serverPort, int timeout, int retryCo
     private IPEndPoint? _endPoint;
     private readonly IPAddress _hostIp = Dns.GetHostEntry(serverIp).AddressList[0];
     private ushort? _confirmedMessageId;
-    private bool _byeSentFlag;
+    
     protected override void Work()
     {
-        
+        Console.Error.WriteLine("UDP client Started Work.");
         Console.Error.WriteLine(_hostIp.ToString());
         Console.Error.WriteLine(serverIp);
         
@@ -34,9 +35,12 @@ public class UdpClient(string serverIp, int serverPort, int timeout, int retryCo
                 break;
             }
 
-            var readTask = Console.In.ReadLineAsync(CancelInputTokenSource.Token);
             
-            var msg = readTask.Result;
+            Console.Error.WriteLine("Waiting for input.");
+            
+            var msg = Console.ReadLine();
+
+            Console.Error.WriteLine("Read input got: " + msg);
             if (msg == null) Console.Error.WriteLine("READ ASYNC got result: null");
 
 
@@ -56,9 +60,10 @@ public class UdpClient(string serverIp, int serverPort, int timeout, int retryCo
             }
         }
 
-        if (!_byeSentFlag)
+        if (!ByeSentFlag)
         {
-            SendMessage("/bye");
+            HandleLastBye();
+            ByeSentFlag = true;
         }
 
         Console.Error.WriteLine("CLOSING CLIENT");
@@ -85,7 +90,7 @@ public class UdpClient(string serverIp, int serverPort, int timeout, int retryCo
         if (msg.Type == MessageTypes.Bye)
         {
             IsRunning = false;
-            _byeSentFlag = true;
+            ByeSentFlag = true;
         }
         if (msg.Type == MessageTypes.Rename)
         {
@@ -108,25 +113,31 @@ public class UdpClient(string serverIp, int serverPort, int timeout, int retryCo
         if (msg.Type == MessageTypes.Join) Automata.GoToJoinState();
 
 
-
+        var sw = new Stopwatch();
+        sw.Reset();
+        sw.Start();
         int retryCnt = 0;
-        do
+        while (_confirmedMessageId != _messageIdCounter)
         {
             _client.Send(toSend, toSend.Length, _endPoint);
-            Thread.Sleep(timeout);
-
+            retryCnt++;
 
             if (retryCnt > retryCount)
             {
                 IsRunning = false;
-                break;    
+                Console.WriteLine("ERROR: Confirmation of a sent UDP message timed out");
+                Environment.ExitCode = -2;
+                break;
             }
-            retryCnt++;
 
-            //while (Timer < timeout || _confirmedMessageId != _messageIdCounter){} // wait for confirm
+            while (sw.ElapsedMilliseconds <= timeout ||
+                   _confirmedMessageId != _messageIdCounter)
+            {
+                Thread.Sleep(10);
+                /* wait for confirm */
+            }
 
-
-        } while (_confirmedMessageId != _messageIdCounter);
+        }
         
         _messageIdCounter++;
     }
@@ -135,7 +146,7 @@ public class UdpClient(string serverIp, int serverPort, int timeout, int retryCo
     protected override void ReadMessage()
     {
         var universalPortEndPoint = new IPEndPoint(_hostIp, 0);
-        while (IsRunning)
+        while (IsRunning || !ByeSentFlag)
         {
             byte[] response;
             try
@@ -169,9 +180,11 @@ public class UdpClient(string serverIp, int serverPort, int timeout, int retryCo
             catch (Exception e)
             {
                 Console.Error.WriteLine("FAILED TO PARSE MSG: " + e.Message);
-                toParse.SetToMalformed();
+                Console.WriteLine("ERROR: Malformed message received");
                 SendErr(_messageIdCounter, "Failed to parse message.");
+                Environment.ExitCode = -1;
                 IsRunning = false; 
+                toParse.SetToMalformed();
                 break;
             }
 
@@ -192,10 +205,18 @@ public class UdpClient(string serverIp, int serverPort, int timeout, int retryCo
 
             Automata.NextState(LastServerMessage);
 
+            OutputMessageToUser(LastServerMessage);
+
             if (Automata.State == States.End)
             {
                 IsRunning = false;
+
                 Console.Error.WriteLine("READER: End state detected.");
+                if (LastServerMessage.Type == MessageTypes.Bye)
+                {
+                    Console.WriteLine("ERROR: Received bye message from server.");
+                    Environment.Exit(2);
+                }
                 break;
             }
         }
@@ -222,6 +243,11 @@ public class UdpClient(string serverIp, int serverPort, int timeout, int retryCo
         var msg = new Message.Message(ProtocolType.Udp);
         var toSend = msg.CreateUdpErrMessage(messageId, errMsg, DisplayName);
         _client.Send(toSend, _endPoint);
+    }
+
+    protected override void HandleLastBye()
+    {
+        SendMessage("/bye");
     }
 
 }
