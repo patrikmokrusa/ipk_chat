@@ -16,6 +16,8 @@ public class TcpClient(string serverIp, int serverPort) : ClientBase
         var hostIp = Dns.GetHostEntry(serverIp).AddressList[0];
         Console.Error.WriteLine("Target: " + serverIp);
         Console.Error.WriteLine("Target Dns entry: " + hostIp);
+        Console.Error.WriteLine("Target port: " + serverPort + '\n');
+
         var client = new System.Net.Sockets.TcpClient(hostIp.ToString(), serverPort);
 
         Console.Error.WriteLine("Connected to server.");

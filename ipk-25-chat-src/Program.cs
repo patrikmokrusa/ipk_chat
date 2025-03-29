@@ -45,7 +45,7 @@ class Program
         {
             Console.WriteLine("Received SIGINT (Ctrl+C)");
             client.Stop();
-            Console.WriteLine("Gracefully stopping client.");
+            Console.WriteLine("Gracefully stopped client.");
         };
 
         t.Wait();

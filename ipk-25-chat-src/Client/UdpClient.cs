@@ -18,9 +18,12 @@ public class UdpClient(string serverIp, int serverPort, int timeout, int retryCo
     protected override void Work()
     {
         Console.Error.WriteLine("UDP client Started Work.");
-        Console.Error.WriteLine(_hostIp.ToString());
-        Console.Error.WriteLine(serverIp);
-        
+        Console.Error.WriteLine("Target: " + serverIp);
+        Console.Error.WriteLine("Target Dns entry: " + _hostIp);
+        Console.Error.WriteLine("Target port: " + serverPort);
+        Console.Error.WriteLine("Timeout: " + timeout);
+        Console.Error.WriteLine("Retry count: " + retryCount + '\n');
+
         _endPoint = new IPEndPoint(_hostIp, serverPort);
         Console.Error.WriteLine("Connected to server.");
         
@@ -46,7 +49,8 @@ public class UdpClient(string serverIp, int serverPort, int timeout, int retryCo
 
             if (msg == null)
             {
-                Thread.Sleep(100);
+                //Thread.Sleep(100);
+                Stop();
                 continue;
             }
 
@@ -114,12 +118,15 @@ public class UdpClient(string serverIp, int serverPort, int timeout, int retryCo
 
 
         var sw = new Stopwatch();
-        sw.Reset();
-        sw.Start();
+        
         int retryCnt = 0;
         while (_confirmedMessageId != _messageIdCounter)
         {
+            Console.Error.WriteLine("SEND: Trying to send.");
             _client.Send(toSend, toSend.Length, _endPoint);
+
+            sw.Reset();
+            sw.Start();
             retryCnt++;
 
             if (retryCnt > retryCount)
@@ -130,15 +137,15 @@ public class UdpClient(string serverIp, int serverPort, int timeout, int retryCo
                 break;
             }
 
-            while (sw.ElapsedMilliseconds <= timeout ||
+            while (sw.ElapsedMilliseconds <= timeout &&
                    _confirmedMessageId != _messageIdCounter)
             {
+                //Console.Error.WriteLine("timeout loop: " + sw.ElapsedMilliseconds + " Timeout val = " + timeout);
                 Thread.Sleep(10);
                 /* wait for confirm */
             }
 
         }
-        
         _messageIdCounter++;
     }
 
