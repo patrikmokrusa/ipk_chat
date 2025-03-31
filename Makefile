@@ -8,6 +8,7 @@ test:
 publish:
 	dotnet publish
 	mv ./ipk-25-chat-src/bin/Release/net9.0/publish/* ./
+	@mkdir -p ./Logging
 
 clean:
 	rm -rf ./ipk-25-chat
