@@ -10,19 +10,14 @@ namespace ipk_25_chat.Client;
 public class UdpClient(string serverIp, int serverPort, int timeout, int retryCount) : ClientBase
 {
     private ushort _messageIdCounter;
-    private readonly System.Net.Sockets.UdpClient _client = new(6969);
+    private readonly System.Net.Sockets.UdpClient _client = new(0);
     private IPEndPoint? _endPoint;
     private readonly IPAddress _hostIp = Dns.GetHostEntry(serverIp).AddressList[0];
     private ushort? _confirmedMessageId;
     
     protected override void Work()
     {
-        Console.Error.WriteLine("UDP client Started Work.");
-        Console.Error.WriteLine("Target: " + serverIp);
-        Console.Error.WriteLine("Target Dns entry: " + _hostIp);
-        Console.Error.WriteLine("Target port: " + serverPort);
-        Console.Error.WriteLine("Timeout: " + timeout);
-        Console.Error.WriteLine("Retry count: " + retryCount + '\n');
+        PrintClientInfo();
 
         _endPoint = new IPEndPoint(_hostIp, serverPort);
         Console.Error.WriteLine("Connected to server.");
@@ -49,7 +44,6 @@ public class UdpClient(string serverIp, int serverPort, int timeout, int retryCo
 
             if (msg == null)
             {
-                //Thread.Sleep(100);
                 Stop();
                 continue;
             }
@@ -72,6 +66,17 @@ public class UdpClient(string serverIp, int serverPort, int timeout, int retryCo
 
         Console.Error.WriteLine("CLOSING CLIENT");
         _client.Close();
+        _client.Dispose();
+    }
+
+    public void PrintClientInfo()
+    {
+        Console.Error.WriteLine("UDP client Started Work.");
+        Console.Error.WriteLine("Target: " + serverIp);
+        Console.Error.WriteLine("Target Dns entry: " + _hostIp);
+        Console.Error.WriteLine("Target port: " + serverPort);
+        Console.Error.WriteLine("Timeout: " + timeout);
+        Console.Error.WriteLine("Retry count: " + retryCount + '\n');
     }
 
     public override void SendMessage(string message)
@@ -79,6 +84,7 @@ public class UdpClient(string serverIp, int serverPort, int timeout, int retryCo
         var msg = new Message.Message(ProtocolType.Udp);
 
         var toSend = msg.CreateUdpMessage(message, _messageIdCounter, DisplayName);
+        
         if (msg.Type == MessageTypes.Auth) DisplayName = msg.DisplayName!;
         if (msg.Type == MessageTypes.NoMessage)
         {
@@ -95,6 +101,11 @@ public class UdpClient(string serverIp, int serverPort, int timeout, int retryCo
         {
             IsRunning = false;
             ByeSentFlag = true;
+            if (_messageIdCounter == 0)
+            {
+                Console.Error.WriteLine("NOT SENDING BYE, BECAUSE IT IS THE FIRST MESSAGE");
+                return;
+            }
         }
         if (msg.Type == MessageTypes.Rename)
         {
@@ -159,7 +170,7 @@ public class UdpClient(string serverIp, int serverPort, int timeout, int retryCo
             try
             {
                 response = _client.Receive(ref universalPortEndPoint);
-                Console.WriteLine("READING FROM PORT: " + universalPortEndPoint.Port);
+                Console.Error.WriteLine("READING FROM PORT: " + universalPortEndPoint.Port);
 
             }
             catch (Exception e)
@@ -175,7 +186,8 @@ public class UdpClient(string serverIp, int serverPort, int timeout, int retryCo
 
             if (universalPortEndPoint.Port != _endPoint!.Port)
             {
-                _endPoint = universalPortEndPoint;
+                var newEndpoint = new IPEndPoint(_hostIp, universalPortEndPoint.Port);
+                _endPoint = newEndpoint;
             }
 
             var toParse = new Message.Message(ProtocolType.Udp, null , response);

@@ -51,7 +51,8 @@ public class TcpClient(string serverIp, int serverPort) : ClientBase
         }
 
         Console.Error.WriteLine("CLOSING CLIENT");
-        client.Close();
+        //client.Close();
+        client.Dispose();
     }
 
     public override void SendMessage(string message)
