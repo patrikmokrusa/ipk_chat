@@ -5,8 +5,6 @@ VisualStudioVersion = 17.13.35806.99
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ipk-25-chat", "ipk-25-chat-src\ipk-25-chat.csproj", "{C91EA3AA-331C-4D88-8194-26BFA4E9E003}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ipk-25-chat-tests", "ipk-25-chat-tests\ipk-25-chat-tests.csproj", "{241BD6E4-DF53-4183-8D3D-F53092F74FE0}"
-EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU

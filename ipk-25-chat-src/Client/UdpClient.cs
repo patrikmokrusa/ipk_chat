@@ -88,15 +88,15 @@ public class UdpClient(string serverIp, int serverPort, int timeout, int retryCo
         if (msg.Type == MessageTypes.Auth) DisplayName = msg.DisplayName!;
         if (msg.Type == MessageTypes.NoMessage)
         {
-            Console.WriteLine("Inputted msg not expected");
+            Console.WriteLine("ERROR: Inputted msg not expected");
             return;
         }
         if (msg.Type == MessageTypes.Malformed)
         {
-            Console.WriteLine("Malformed msg inputted");
+            Console.WriteLine("ERROR: Malformed msg inputted");
             return;
         }
-
+        if (msg.Type == MessageTypes.Command) return;
         if (msg.Type == MessageTypes.Bye)
         {
             IsRunning = false;
@@ -110,7 +110,7 @@ public class UdpClient(string serverIp, int serverPort, int timeout, int retryCo
         if (msg.Type == MessageTypes.Rename)
         {
             DisplayName = msg.DisplayName!;
-            Console.WriteLine("Name successfully changed to: " + DisplayName);
+            Console.WriteLine("SUCCESS: Name successfully changed to: " + DisplayName);
 
             return;
         }
@@ -122,6 +122,7 @@ public class UdpClient(string serverIp, int serverPort, int timeout, int retryCo
             msg.Type != MessageTypes.Bye)
         {
             Console.Error.WriteLine("SEND MESSAGE: Unexpected message type: " + msg.Type);
+            Console.WriteLine("ERROR: Unexpected message type: " + msg.Type);
             return;
         }
         if (Automata.State == States.End) return;
@@ -199,7 +200,10 @@ public class UdpClient(string serverIp, int serverPort, int timeout, int retryCo
             catch (Exception e)
             {
                 Console.Error.WriteLine("FAILED TO PARSE MSG: " + e.Message);
-                Console.WriteLine("ERROR: Malformed message received");
+                if (_endPoint.Port != 0)
+                {
+                    Console.WriteLine("ERROR: Malformed message received");
+                }
                 SendErr(_messageIdCounter, "Failed to parse message.");
                 Environment.ExitCode = -1;
                 IsRunning = false; 

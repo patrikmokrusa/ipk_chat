@@ -12,5 +12,6 @@ public enum MessageTypes
     Confirm = 6,
     Ping = 7,
     Malformed = 8,
-    Rename = 9
+    Rename = 9,
+    Command = 10
 }

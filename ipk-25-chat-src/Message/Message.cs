@@ -1,4 +1,5 @@
-﻿using ipk_25_chat.Enums.MessageEnums;
+﻿using System;
+using ipk_25_chat.Enums.MessageEnums;
 
 
 namespace ipk_25_chat.Message;
@@ -213,6 +214,12 @@ public class Message
                 break;
 
             case "/help":
+                Console.WriteLine("HELP: available user commands");
+                Console.WriteLine(" /auth {Username} {Secret} {DisplayName}");
+                Console.WriteLine(" /join {ChannelID}");
+                Console.WriteLine(" /rename {NewDisplayName}");
+                Console.WriteLine(" /bye");
+                Type = MessageTypes.Command;
                 break;
 
             case "/bye":
@@ -439,6 +446,12 @@ public class Message
                 break;
 
             case "/help":
+                Console.WriteLine("HELP: available user commands");
+                Console.WriteLine(" /auth {Username} {Secret} {DisplayName}");
+                Console.WriteLine(" /join {ChannelID}");
+                Console.WriteLine(" /rename {NewDisplayName}");
+                Console.WriteLine(" /bye");
+                Type = MessageTypes.Command;
                 break;
 
             case "/bye":
@@ -571,8 +584,5 @@ public class Message
         Type = MessageTypes.Malformed;
         
     }
-
-
-
 
 }

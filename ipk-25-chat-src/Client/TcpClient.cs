@@ -64,14 +64,15 @@ public class TcpClient(string serverIp, int serverPort) : ClientBase
         var strToSend = msg.CreateTcpMessage(message, DisplayName);
         if (msg.Type == MessageTypes.NoMessage)
         {
-            Console.WriteLine("Inputted msg not recognized");
+            Console.WriteLine("ERROR: Inputted msg not recognized");
             return;
         }
         if (msg.Type == MessageTypes.Malformed)
         {
-             Console.WriteLine("Malformed msg inputted");
+             Console.WriteLine("ERROR: Malformed msg inputted");
              return;
         }
+        if (msg.Type == MessageTypes.Command) return;
         if (msg.Type == MessageTypes.Auth) DisplayName = msg.DisplayName!;
         if (msg.Type == MessageTypes.Bye)
         {
@@ -81,7 +82,7 @@ public class TcpClient(string serverIp, int serverPort) : ClientBase
         if (msg.Type == MessageTypes.Rename)
         {
             DisplayName = msg.DisplayName!;
-            Console.WriteLine("Name successfully changed to: " + DisplayName);
+            Console.WriteLine("SUCCESS: Name successfully changed to: " + DisplayName);
 
             return;
         }
@@ -93,6 +94,7 @@ public class TcpClient(string serverIp, int serverPort) : ClientBase
             msg.Type != MessageTypes.Bye)
         {
             Console.Error.WriteLine("SEND MESSAGE: Unexpected message type: " + msg.Type);
+            Console.WriteLine("ERROR: Unexpected message type: " + msg.Type);
             return;
         }
         if (Automata.State == States.End) return;
