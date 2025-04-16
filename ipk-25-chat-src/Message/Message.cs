@@ -417,13 +417,15 @@ public class Message
                     Console.WriteLine("Bad AUTH command.");
                 }
 
-                // TODO: check if username, display name and  is valid
-
                 UserName = parts[1];
                 DisplayName = parts[3];
                 Secret = parts[2];
                 Type = MessageTypes.Auth;
                 ret = "AUTH " + UserName + " AS " + DisplayName + " USING " + Secret;
+
+                CheckLenght(20, UserName);
+                CheckLenght(20, DisplayName);
+                CheckLenght(128, Secret);
 
                 // /auth {Username} {Secret} {DisplayName}
                 break;
@@ -435,12 +437,17 @@ public class Message
                 Type = MessageTypes.Join;
                 ret = "JOIN " + ChannelId + " AS " + DisplayName;
 
+                CheckLenght(20, ChannelId);
+                CheckLenght(20, DisplayName);
+
                 // /join {ChannelID}
                 break;
 
             case "/rename":
                 Type = MessageTypes.Rename;
                 DisplayName = parts[1];
+
+                CheckLenght(20, DisplayName);
 
                 // /rename {NewDisplayName}
                 break;
@@ -477,6 +484,8 @@ public class Message
                 DisplayName = displayName;
                 MessageContent = str;
                 ret = "MSG FROM " + DisplayName + " IS " + str;
+
+                CheckLenght(600000, MessageContent);
 
                 // normal message
                 break;
@@ -583,6 +592,15 @@ public class Message
     {
         Type = MessageTypes.Malformed;
         
+    }
+
+    private void CheckLenght(int maxLen, string str)
+    {
+        if (str.Length > maxLen)
+        {
+            Console.WriteLine($"ERROR: {str} is too long. It needs to be max {maxLen} characters.");
+            Type = MessageTypes.Command;
+        }
     }
 
 }
