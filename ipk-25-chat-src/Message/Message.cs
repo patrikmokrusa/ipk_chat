@@ -594,11 +594,16 @@ public class Message
         
     }
 
-    private void CheckLenght(int maxLen, string str)
+    private void CheckLenght(int maxLen, string? str)
     {
+        if (str == null)
+        {
+            SetToMalformed();
+            return;
+        }
         if (str.Length > maxLen)
         {
-            Console.WriteLine($"ERROR: {str} is too long. It needs to be max {maxLen} characters.");
+            Console.WriteLine($"ERROR: \"{str}\" is too long. It needs to be max {maxLen} characters.");
             Type = MessageTypes.Command;
         }
     }
