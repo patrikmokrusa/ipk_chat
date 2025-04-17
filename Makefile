@@ -1,19 +1,16 @@
-all: clean publish
-
-.PHONY: clean publish test
-
-test:
-	sudo dotnet test
+.PHONY: all clean build publish test
+all: clean build publish
+	
+build:
+	dotnet build ipk-25-chat-src/ipk-25-chat.csproj -c Release
 
 publish:
-	dotnet publish
-	mv ./ipk-25-chat-src/bin/Release/net9.0/publish/* ./
+	dotnet publish ipk-25-chat-src/ipk-25-chat.csproj -c Release -r linux-x64 --self-contained true \
+	-p:PublishSingleFile=true -o bin/publish
+	mv ./bin/publish/* ./
 	@mkdir -p ./Logging
 
 clean:
+	dotnet clean
 	rm -rf ./ipk-25-chat
-	rm -rf *.dll
-	rm -rf ./*.json
 	rm -rf ./*.pdb
-	rm -rf ./ipk-25-chat-src/bin
-	rm -rf ./ipk-25-chat-src/obj
