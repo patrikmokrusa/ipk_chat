@@ -141,7 +141,7 @@ public class UdpClient(string serverIp, int serverPort, int timeout, int retryCo
             sw.Start();
             retryCnt++;
 
-            if (retryCnt > retryCount)
+            if (retryCnt >= retryCount)
             {
                 IsRunning = false;
                 Console.WriteLine("ERROR: Confirmation of a sent UDP message timed out");
@@ -152,8 +152,7 @@ public class UdpClient(string serverIp, int serverPort, int timeout, int retryCo
             while (sw.ElapsedMilliseconds <= timeout &&
                    _confirmedMessageId != _messageIdCounter)
             {
-                //Console.Error.WriteLine("timeout loop: " + sw.ElapsedMilliseconds + " Timeout val = " + timeout);
-                Thread.Sleep(10);
+                Thread.Sleep(1);
                 /* wait for confirm */
             }
 
