@@ -193,6 +193,19 @@ public class Message
 
                 ret = CreateUdpAuthMessage(messageId);
 
+                CheckLenght(20, UserName);
+                if (!CheckAlphaDigit(UserName))
+                {
+                    Console.WriteLine("ERROR: Username can only contain alphanumeric characters, _ and -");
+                    Type = MessageTypes.Command;
+                }
+                CheckLenght(20, DisplayName);
+                CheckLenght(128, Secret);
+                if (!CheckAlphaDigit(Secret))
+                {
+                    Console.WriteLine("ERROR: Secret can only contain alphanumeric characters, _ and -");
+                    Type = MessageTypes.Command;
+                }
                 // /auth {Username} {Secret} {DisplayName}
                 break;
 
@@ -203,12 +216,21 @@ public class Message
                 Type = MessageTypes.Join;
                 ret = CreateUdpJoinMessage(messageId);
 
+                CheckLenght(20, ChannelId);
+                if (!CheckAlphaDigit(ChannelId))
+                {
+                    Console.WriteLine("ERROR: ChannelID can only contain alphanumeric characters, _ and -");
+                    Type = MessageTypes.Command;
+                }
+                CheckLenght(20, DisplayName);
                 // /join {ChannelID}
                 break;
 
             case "/rename":
                 Type = MessageTypes.Rename;
                 DisplayName = parts[1];
+
+                CheckLenght(20, DisplayName);
 
                 // /rename {NewDisplayName}
                 break;
@@ -247,6 +269,8 @@ public class Message
 
 
                 ret = CreateUdpMsgMessage(messageId);
+
+                CheckLenght(600000, MessageContent);
                 // normal message
                 break;
         }
@@ -424,8 +448,18 @@ public class Message
                 ret = "AUTH " + UserName + " AS " + DisplayName + " USING " + Secret;
 
                 CheckLenght(20, UserName);
+                if (!CheckAlphaDigit(UserName))
+                {
+                    Console.WriteLine("ERROR: Username can only contain alphanumeric characters, _ and -");
+                    Type = MessageTypes.Command;
+                }
                 CheckLenght(20, DisplayName);
                 CheckLenght(128, Secret);
+                if (!CheckAlphaDigit(Secret))
+                {
+                    Console.WriteLine("ERROR: Secret can only contain alphanumeric characters, _ and -");
+                    Type = MessageTypes.Command;
+                }
 
                 // /auth {Username} {Secret} {DisplayName}
                 break;
@@ -438,6 +472,11 @@ public class Message
                 ret = "JOIN " + ChannelId + " AS " + DisplayName;
 
                 CheckLenght(20, ChannelId);
+                if (!CheckAlphaDigit(ChannelId))
+                {
+                    Console.WriteLine("ERROR: ChannelID can only contain alphanumeric characters, _ and -");
+                    Type = MessageTypes.Command;
+                }
                 CheckLenght(20, DisplayName);
 
                 // /join {ChannelID}
@@ -594,6 +633,20 @@ public class Message
         
     }
 
+    private bool CheckAlphaDigit(string str)
+    {
+        foreach (var chr in str)
+        {
+            if (chr >= 48 && chr <= 57) continue;
+            if (chr >= 65 && chr <= 90) continue;
+            if (chr >= 97 && chr <= 122) continue;
+            if (chr == 95) continue; // _
+            if (chr == 45) continue; // -
+            return false;
+        }
+
+        return true;
+    }
     private void CheckLenght(int maxLen, string? str)
     {
         if (str == null)
