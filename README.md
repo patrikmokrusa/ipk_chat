@@ -19,42 +19,21 @@
     - [Atributy](#atributy)
     - [Konstruktor](#konstruktor)
     - [Metody](#metody)
-      - [`ParseByteArray`](#parsebytearray)
-      - [`ParseMessage`](#parsemessage)
-      - [`CreateUdpMessage`](#createudpmessage)
-      - [`CreateTcpMessage`](#createtcpmessage)
-      - [`SetToMalformed`](#settomalformed)
-      - [Privátní metody](#privátní-metody)
-    - [Poznámky](#poznámky)
   - [Dokumentace třídy `TcpClient`](#dokumentace-třídy-tcpclient)
     - [Atributy](#atributy-1)
     - [Konstruktor](#konstruktor-1)
     - [Metody](#metody-1)
-      - [`Work`](#work)
-      - [`SendMessage`](#sendmessage)
-      - [`ReadMessage`](#readmessage)
-      - [`HandleLastBye`](#handlelastbye)
-      - [`SendError`](#senderror)
-    - [Poznámky](#poznámky-1)
   - [Dokumentace třídy `UdpClient`](#dokumentace-třídy-udpclient)
     - [Atributy](#atributy-2)
     - [Konstruktor](#konstruktor-2)
     - [Metody](#metody-2)
-      - [`Work`](#work-1)
-      - [`PrintClientInfo`](#printclientinfo)
-      - [`SendMessage`](#sendmessage-1)
-      - [`ReadMessage`](#readmessage-1)
-      - [`SendConfirm`](#sendconfirm)
-      - [`SendErr`](#senderr)
-      - [`HandleLastBye`](#handlelastbye-1)
-    - [Poznámky](#poznámky-2)
 - [Manuální Testy](#manuální-testy)
   - [Prostředí](#prostředí)
   - [TCP test](#tcp-test)
   - [UDP test](#udp-test)
   - [Command test](#command-test)
   - [Graceful exit test](#graceful-exit-test)
-
+- [Zdroje](#zdroje)
 
 ## Popis
 
@@ -148,17 +127,19 @@ Příklady spuštění:
 
 - Class `Automata.cs` : Třída pro kontrolu aktuálního zprávu a nastavení očekávané zprávy.
 
+*Kostra následujících bloků (Dokumentace třidy `X`) byla vytvořena s pomocí LLM (nechal jsem si vypsat properties jednotlivých tříd do md a posléze jsem ručne doplnil popisky).*
+
 ---
 
 ### Dokumentace třídy `Message`
 
-Třída `Message` slouží k reprezentaci a manipulaci zpráv v rámci IPK-CHAT protokolu. Obsahuje metody pro vytváření, parsování a validaci zpráv ve formátu TCP a UDP.
+Třída `Message` slouží k reprezentaci a abstrakci zpráv v rámci IPK-CHAT protokolu. Obsahuje metody pro vytváření, parsování a kontrolu zpráv ve formátu *string* pro TCP a *byte[]* pro UDP.
 
 #### Atributy
 
-- `Type` *(MessageTypes)*: Typ zprávy (např. `Auth`, `Join`, `Msg`, `Bye` atd.).
+- `Type` *(MessageTypes)*: Typ zprávy
 - `DisplayName` *(string?)*: Zobrazované jméno uživatele.
-- `ReplyValue` *(bool?)*: Hodnota odpovědi (např. `true` pro úspěch, `false` pro neúspěch).
+- `ReplyValue` *(bool?)*: Hodnota odpovědi
 - `Secret` *(string?)*: Tajný klíč pro autentizaci.
 - `MessageContent` *(string?)*: Obsah zprávy.
 - `ChannelId` *(string?)*: Identifikátor kanálu.
@@ -174,114 +155,81 @@ Třída `Message` slouží k reprezentaci a manipulaci zpráv v rámci IPK-CHAT 
 public Message(ProtocolType protocol, string? message = null, byte[]? byteMessage = null)
 ```
 
-- **Parametry**:
-  - `protocol` *(ProtocolType)*: Typ protokolu (`Tcp` nebo `Udp`).
-  - `message` *(string?)*: Zpráva ve formátu TCP.
-  - `byteMessage` *(byte[]?)*: Zpráva ve formátu UDP.
+Inicializuje instanci třídy `Message`. Pokud nejsou poskytnuty žádné zprávy, nastaví výchozí hodnoty.
 
-- **Popis**: Inicializuje instanci třídy `Message`. Pokud nejsou poskytnuty žádné zprávy, nastaví výchozí hodnoty.
+Parametry:
+
+- `protocol`: Typ protokolu (`Tcp` nebo `Udp`).
+- `message`: Zpráva ve formátu TCP.
+- `byteMessage`: Zpráva ve formátu UDP.
 
 #### Metody
-
-##### `ParseByteArray`
 
 ```csharp
 public void ParseByteArray()
 ```
 
-- **Popis**: Parsuje zprávu ve formátu UDP z `_byteMessage` a nastaví odpovídající vlastnosti třídy.
-
-- **Výjimky**:
-  - `NullReferenceException`: Pokud `_byteMessage` je `null`.
+Parsuje zprávu ve formátu UDP z `_byteMessage`.
 
 ---
-
-##### `ParseMessage`
 
 ```csharp
 public void ParseMessage()
 ```
 
-- **Popis**: Parsuje zprávu ve formátu TCP z `_message` a nastaví odpovídající vlastnosti třídy.
-
-- **Výjimky**:
-  - `NullReferenceException`: Pokud `_message` je `null`.
+Parsuje zprávu ve formátu TCP z `_message`.
 
 ---
-
-##### `CreateUdpMessage`
 
 ```csharp
 public byte[] CreateUdpMessage(string str, ushort messageId, string? displayName = "ForgotToSetName")
 ```
 
-- **Parametry**:
-  - `str` *(string)*: Obsah zprávy.
-  - `messageId` *(ushort)*: Identifikátor zprávy.
-  - `displayName` *(string?)*: Zobrazované jméno uživatele.
+Vytváří zprávu ve formátu UDP na základě vstupního řetězce.
 
-- **Popis**: Vytváří zprávu ve formátu UDP na základě vstupního řetězce.
+Parametry:
 
-- **Návratová hodnota**: Pole bajtů reprezentující zprávu.
+- `str`: Obsah zprávy.
+- `messageId`: Identifikátor zprávy.
+- `displayName`: Zobrazované jméno uživatele.
+
+Return: Pole bajtů reprezentující zprávu.
 
 ---
-
-##### `CreateTcpMessage`
 
 ```csharp
 public string CreateTcpMessage(string str, string? displayName = "ForgotToSetName")
 ```
 
-- **Parametry**:
-  - `str` *(string)*: Obsah zprávy.
-  - `displayName` *(string?)*: Zobrazované jméno uživatele.
+Vytváří zprávu ve formátu TCP na základě vstupního řetězce.
 
-- **Popis**: Vytváří zprávu ve formátu TCP na základě vstupního řetězce.
+Parametry:
 
-- **Návratová hodnota**: Řetězec reprezentující zprávu.
+- `str`: Obsah zprávy.
+- `displayName`: Zobrazované jméno uživatele.
+
+Return: Řetězec reprezentující zprávu.
 
 ---
-
-##### `SetToMalformed`
 
 ```csharp
 public void SetToMalformed()
 ```
 
-- **Popis**: Nastaví typ zprávy na `Malformed`, což indikuje, že zpráva je neplatná.
+Nastaví typ zprávy na `Malformed`, což indikuje, že zpráva je neplatná.
 
 ---
 
-##### Privátní metody
-
-- `CreateUdpMsgMessage(ushort messageId)`: Vytváří UDP zprávu typu `Msg`.
-- `CreateUdpAuthMessage(ushort messageId)`: Vytváří UDP zprávu typu `Auth`.
-- `CreateUdpByeMessage(ushort messageId)`: Vytváří UDP zprávu typu `Bye`.
-- `CreateUdpJoinMessage(ushort messageId)`: Vytváří UDP zprávu typu `Join`.
-- `CreateUdpConfirmMessage(ushort refMsgId)`: Vytváří UDP potvrzovací zprávu.
-- `CreateUdpErrMessage(ushort refMsgId, string errStr, string displayName)`: Vytváří UDP chybovou zprávu.
-- `GetVarLenMsgBytes(string str)`: Převádí řetězec na pole bajtů s proměnnou délkou.
-- `GetMessageContent(int msgStart, string msg)`: Extrahuje obsah zprávy z řetězce.
-- `GetByteMessageContent(int startIndex, byte[] msg, int indexOfData = 1)`: Extrahuje obsah zprávy z pole bajtů.
-- `GetType(string s)`: Vrací typ zprávy na základě řetězce.
-- `GetByteType(byte code)`: Vrací typ zprávy na základě bajtu.
-
-#### Poznámky
-
-- Třída podporuje jak TCP, tak UDP formáty zpráv.
-- Obsahuje robustní metody pro validaci a parsování zpráv.
-- Podporuje různé typy zpráv definované v `MessageTypes`.
-
 ### Dokumentace třídy `TcpClient`
 
-Třída `TcpClient` implementuje klienta pro komunikaci přes TCP protokol. Dědí z třídy `ClientBase` a poskytuje metody pro odesílání a příjem zpráv, správu stavu klienta a zpracování zpráv.
+Třída `TcpClient` implementuje klienta pro komunikaci přes TCP protokol. Dědí z třídy `ClientBase` a poskytuje metody pro odesílání, příjem zpráv a výpis.
 
 #### Atributy
 
 - `_stream` *(NetworkStream?)*: Síťový stream pro komunikaci se serverem.
 - `IsRunning` *(bool)*: Indikuje, zda klient běží.
 - `ByeSentFlag` *(bool)*: Indikuje, zda byla odeslána poslední zpráva `BYE`.
-- `DisplayName` *(string)*: Zobrazované jméno uživatele.
+- `DisplayName` *(string)*: Lokální jméno uživatele.
 - `Automata` *(Automata)*: Automat pro správu stavů klienta.
 - `LastServerMessage` *(Message)*: Poslední zpráva přijatá ze serveru.
 
@@ -293,105 +241,70 @@ Třída `TcpClient` implementuje klienta pro komunikaci přes TCP protokol. Děd
 public TcpClient(string serverIp, int serverPort)
 ```
 
-- **Parametry**:
-  - `serverIp` *(string)*: IP adresa serveru, ke kterému se klient připojuje.
-  - `serverPort` *(int)*: Port serveru, ke kterému se klient připojuje.
+Parametry:
 
-- **Popis**: Inicializuje TCP klienta s danou IP adresou a portem serveru.
+- `serverIp`: IP adresa serveru, ke kterému se klient připojuje.
+- `serverPort`: Port serveru, ke kterému se klient připojuje.
 
 ---
 
 #### Metody
 
-##### `Work`
-
 ```csharp
 protected override void Work()
 ```
 
-- **Popis**: Hlavní pracovní metoda klienta. Připojuje se k serveru, spouští čtení zpráv a zpracovává vstupy od uživatele.
-
-- **Chování**:
-  - Připojí se k serveru pomocí IP adresy a portu.
-  - Spustí čtení zpráv ze serveru pomocí metody `StartReader`.
-  - Zpracovává vstupy od uživatele a odesílá je na server.
-  - Pokud je detekován stav `End`, ukončí běh klienta.
-  - Při ukončení zpracuje poslední zprávu `/bye`.
+Hlavní metoda klienta. Připojuje se k serveru, spouští vlákno pro čtení zpráv a zpracovává vstupy od uživatele.
 
 ---
-
-##### `SendMessage`
 
 ```csharp
 public override void SendMessage(string message)
 ```
 
-- **Parametry**:
-  - `message` *(string)*: Zpráva, která má být odeslána na server.
+Odesílá zprávu na server. Zpráva je nejprve zpracována a validována. Pokud je zpráva neplatná nebo neočekávaná, není odeslána.
 
-- **Popis**: Odesílá zprávu na server. Zpráva je nejprve zpracována a validována. Pokud je zpráva neplatná nebo neočekávaná, není odeslána.
+Parametry:
 
-- **Chování**:
-  - Vytvoří TCP zprávu pomocí třídy `Message`.
-  - Validuje typ zprávy a kontroluje, zda odpovídá aktuálnímu stavu automatu (`Automata`).
-  - Odesílá zprávu na server pomocí `StreamWriter`.
+- `message`: Uživatelský input.
 
 ---
-
-##### `ReadMessage`
 
 ```csharp
 protected override void ReadMessage()
 ```
 
-- **Popis**: Čte zprávy ze serveru a zpracovává je.
-
-- **Chování**:
-  - Čte zprávy ze serveru pomocí `StreamReader`.
-  - Parsuje zprávy pomocí třídy `Message`.
-  - Pokud je zpráva neplatná, odešle chybovou zprávu na server.
-  - Aktualizuje stav automatu (`Automata`) na základě přijaté zprávy.
-  - Pokud je detekován stav `End`, ukončí čtení.
+Čte zprávy ze serveru a zpracovává je.
 
 ---
-
-##### `HandleLastBye`
 
 ```csharp
 protected override void HandleLastBye()
 ```
 
-- **Popis**: Odesílá poslední zprávu `BYE` na server při šetrném ukončení klienta.
+Odesílá poslední zprávu `BYE` na server při šetrném ukončení klienta.
 
 ---
-
-##### `SendError`
 
 ```csharp
 private void SendError(string message)
 ```
 
-- **Parametry**:
-  - `message` *(string)*: Chybová zpráva, která má být odeslána na server.
+Odesílá chybovou zprávu na server.
 
-- **Popis**: Odesílá chybovou zprávu na server.
+Parametry:
+
+- `message`: Message content chybové zprávy.
 
 ---
 
-#### Poznámky
-
-- Třída využívá třídu `Message` pro tvorbu a parsování zpráv.
-- Automat (`Automata`) řídí přechody mezi stavy klienta.
-- Při ukončení klienta je vždy odeslána zpráva `BYE`, pokud ještě nebyla odeslána.
-- Chyby při čtení nebo zápisu jsou logovány na standardní chybový výstup.
-
 ### Dokumentace třídy `UdpClient`
 
-Třída `UdpClient` implementuje klienta pro komunikaci přes UDP protokol. Dědí z třídy `ClientBase` a poskytuje metody pro odesílání a příjem zpráv, správu stavu klienta a zpracování zpráv.
+Třída `UdpClient` implementuje klienta pro komuniksci přes UDP protokol. Dědí z třídy `ClientBase` a poskytuje metody pro odesílání a příjem zpráv, správu stavu klienta a zpracování zpráv.
 
 #### Atributy
 
-- `_messageIdCounter` *(ushort)*: Počítadlo identifikátorů zpráv.
+- `_messageIdCounter` *(ushort)*: Počítadlo identifikatorů zpráv.
 - `_client` *(System.Net.Sockets.UdpClient)*: UDP klient pro komunikaci se serverem.
 - `_endPoint` *(IPEndPoint?)*: Koncový bod serveru.
 - `_hostIp` *(IPAddress)*: IP adresa serveru.
@@ -410,125 +323,85 @@ Třída `UdpClient` implementuje klienta pro komunikaci přes UDP protokol. Děd
 public UdpClient(string serverIp, int serverPort, int timeout, int retryCount)
 ```
 
-- **Parametry**:
-  - `serverIp` *(string)*: IP adresa serveru, ke kterému se klient připojuje.
-  - `serverPort` *(int)*: Port serveru, ke kterému se klient připojuje.
-  - `timeout` *(int)*: Maximální čas (v milisekundách) pro čekání na potvrzení zprávy.
-  - `retryCount` *(int)*: Maximální počet pokusů o opětovné odeslání zprávy.
+Inicializuje UDP klienta s danou IP adresou, portem serveru, timeoutem a počtem opakování.
 
-- **Popis**: Inicializuje UDP klienta s danou IP adresou, portem serveru, timeoutem a počtem opakování.
+Parametry:
+
+- `serverIp`: IP adresa serveru, ke kterému se klient připojuje.
+- `serverPort`: Port serveru, ke kterému se klient připojuje.
+- `timeout`: Čas v ms pro čekání na potvrzení zprávy.
+- `retryCount`: Počet pokusů o znovuposlání odeslání zprávy.
 
 ---
 
 #### Metody
 
-##### `Work`
-
 ```csharp
 protected override void Work()
 ```
 
-- **Popis**: Hlavní pracovní metoda klienta. Připojuje se k serveru, spouští čtení zpráv a zpracovává vstupy od uživatele.
-
-- **Chování**:
-  - Nastaví koncový bod serveru (`_endPoint`).
-  - Spustí čtení zpráv ze serveru pomocí metody `StartReader`.
-  - Zpracovává vstupy od uživatele a odesílá je na server.
-  - Pokud je detekován stav `End`, ukončí běh klienta.
-  - Při ukončení zpracuje poslední zprávu `BYE`.
+Hlavní metoda klienta. Připojuje se k serveru, spouští čtení zpráv a zpracovává vstupy od uživatele.
 
 ---
-
-##### `PrintClientInfo`
 
 ```csharp
 public void PrintClientInfo()
 ```
 
-- **Popis**: Vypisuje informace o klientovi, jako je cílová IP adresa, port, timeout a počet opakování.
+Vypisuje informace o klientovi, jako je cílová IP adresa, port, timeout a počet opakování.
 
 ---
-
-##### `SendMessage`
 
 ```csharp
 public override void SendMessage(string message)
 ```
 
-- **Parametry**:
-  - `message` *(string)*: Zpráva, která má být odeslána na server.
+Odesílá zprávu na server. Zpráva je nejprve zpracovánna a validována. Pokud je zpráva neplatná nebo neočekávaná, není odeslána.
 
-- **Popis**: Odesílá zprávu na server. Zpráva je nejprve zpracována a validována. Pokud je zpráva neplatná nebo neočekávaná, není odeslána.
+Parametry:
 
-- **Chování**:
-  - Vytvoří UDP zprávu pomocí třídy `Message`.
-  - Validuje typ zprávy a kontroluje, zda odpovídá aktuálnímu stavu automatu (`Automata`).
-  - Odesílá zprávu na server a čeká na potvrzení.
-  - Pokud potvrzení nepřijde v rámci timeoutu a maximálního počtu opakování, ukončí klienta.
+- `message`: Uživatelský input.
 
 ---
-
-##### `ReadMessage`
 
 ```csharp
 protected override void ReadMessage()
 ```
 
-- **Popis**: Čte zprávy ze serveru a zpracovává je.
-
-- **Chování**:
-  - Čte zprávy ze serveru pomocí UDP klienta (`_client.Receive`).
-  - Parsuje zprávy pomocí třídy `Message`.
-  - Pokud je zpráva neplatná, odešle chybovou zprávu na server.
-  - Aktualizuje stav automatu (`Automata`) na základě přijaté zprávy.
-  - Pokud je detekován stav `End`, ukončí čtení.
+Čte zprávy ze serveru, zpracovává je a aktualizuje stav automatu.
 
 ---
-
-##### `SendConfirm`
 
 ```csharp
 private void SendConfirm(ushort? refMessageId)
 ```
 
-- **Parametry**:
-  - `refMessageId` *(ushort?)*: Identifikátor zprávy, která má být potvrzena.
+Odesílá potvrzení přijaté zprávy na server.
 
-- **Popis**: Odesílá potvrzení přijaté zprávy na server.
+Parametry:
+
+- `refMessageId`: Identifikátor zprávy, která má být potvrzena.
 
 ---
-
-##### `SendErr`
 
 ```csharp
 private void SendErr(ushort messageId, string errMsg)
 ```
 
-- **Parametry**:
-  - `messageId` *(ushort)*: Identifikátor zprávy, která způsobila chybu.
-  - `errMsg` *(string)*: Chybová zpráva.
+Pošle error zprávu na server content chybové zprávy.
 
-- **Popis**: Odesílá chybovou zprávu na server.
+Parametry:
+
+- `messageId`: Identifikátor zprávy.
+- `errMsg`: Chybová zpráva.
 
 ---
-
-##### `HandleLastBye`
 
 ```csharp
 protected override void HandleLastBye()
 ```
 
-- **Popis**: Odesílá poslední zprávu `BYE` na server při ukončení klienta.
-
----
-
-#### Poznámky
-
-- Třída využívá třídu `Message` pro tvorbu a parsování zpráv.
-- Automat (`Automata`) řídí přechody mezi stavy klienta.
-- Při ukončení klienta je vždy odeslána zpráva `BYE`, pokud ještě nebyla odeslána.
-- Chyby při čtení nebo zápisu jsou logovány na standardní chybový výstup.
-- Klient implementuje mechanismus potvrzení zpráv a opakování při selhání.
+Odesílá poslední zprávu `BYE` na server při šetrném ukončení klienta.
 
 ## Manuální Testy
 
@@ -560,3 +433,7 @@ V následujícím scénáři jsem otestoval commandy, které jsem v předchozíc
 ### Graceful exit test
 
 V tomto scénáři jsem testoval zda klient pošle `BYE` při ukončení programu pomocí `Ctrl + C` a `Ctrl + D`. U udp se ujistím, zě nepošle `BYE`, pokud není ve stavu  `AUTH`.
+
+## Zdroje
+
+- `https://git.fit.vutbr.cz/NESFIT/IPK-Projects/src/branch/master/Project_2`
