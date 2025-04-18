@@ -45,6 +45,7 @@ public class UdpClient(string serverIp, int serverPort, int timeout, int retryCo
             if (msg == null)
             {
                 Stop();
+                Console.Error.WriteLine("CTRL + D");
                 continue;
             }
 
@@ -82,8 +83,16 @@ public class UdpClient(string serverIp, int serverPort, int timeout, int retryCo
     public override void SendMessage(string message)
     {
         var msg = new Message.Message(ProtocolType.Udp);
-
-        var toSend = msg.CreateUdpMessage(message, _messageIdCounter, DisplayName);
+        byte[] toSend;
+        try
+        {
+            toSend = msg.CreateUdpMessage(message, _messageIdCounter, DisplayName);
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine("ERROR: Message could not be parsed. " + e.Message);
+            return;
+        }
         
         if (msg.Type == MessageTypes.Auth) DisplayName = msg.DisplayName!;
         if (msg.Type == MessageTypes.NoMessage)

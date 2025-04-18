@@ -29,9 +29,12 @@ class Program
             Environment.Exit(1);
         }
 
-        var date = DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss");
-        Console.Error.WriteLine("Logging information can be found in \"Logging\" repository\n");
-        Console.SetError(new StreamWriter($"Logging/{date}_Logging.Err.txt"));
+        if (argOpts.Logging)
+        {
+            var date = DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss");
+            Console.Error.WriteLine("Logging information can be found in \"Logging\" repository\n");
+            Console.SetError(new StreamWriter($"Logging/{date}_Logging.Err.txt"));  
+        }
 
         IClient client;
         if (p == "tcp")
@@ -72,5 +75,8 @@ class Program
 
         [Option('r', "retransmissions", HelpText = "Maximum number of Udp retransmissions.", Default = 3)]
         public int RetryCount { get; set; }
+
+        [Option('l', "logging", HelpText = "Enable logging to a file", Default = false)]
+        public bool Logging { get; set; }
     }
 }

@@ -1,4 +1,4 @@
-# IPK-Projekt2
+# IPK-Projekt2 : IPK25-CHAT klientská aplikace
 
 ## Obsah
 
@@ -67,6 +67,10 @@ Slouží pro sjednocení formátů komunikace pro Tcp a Udp do jedné hromadné 
 
 Slouží pro kontrolu validnosti uživatelské zprávy. Uchovává stav a určuje expected message. Aktualizujese po každém prijetí zprávy.
 
+### Loggování
+
+Loggování jsem vyřešil tak, že se mi při spuštění make vytvoří složka `Logging`, do které se pak přesměruje **stderr** výstup programu. Pro každé spuštění programu se vytvoří soubor pojmenovaný podle datumu a času.
+
 ## Kompilace a spuštění
 
 ### Kompilace
@@ -76,7 +80,7 @@ Kompiluje se pomocí příkazu `make`.
 ### Spuštění
 
 ```text
-./ipk-l4-scan {-h} [-t tcp/udp | --protocol tcp/udp] [-s "hostname/ip-address" | --server "hostname/ip-address"] [-p port | --port port] {-d ms | --delay ms} {-r retries | --retransmissions retries}
+./ipk-l4-scan {-h | --help} [-t tcp/udp | --protocol tcp/udp] [-s "hostname/ip-address" | --server "hostname/ip-address"] [-p port | --port port] {-d ms | --delay ms} {-r retries | --retransmissions retries} {-l | --logging } 
 ```
 
 kde:
@@ -92,6 +96,8 @@ kde:
 - `-d 250` / `--delay 250` nastaví timeout hodnotu v ms, po kterou se čeká na odpověď při udp komunikaci. Defalult je 250 ms.
 
 - `-r 3` / `--retransmissions 3` nastaví počet opakování zprávy při upd komunikaci. Default je 3.
+
+- `-l` / `--logging` pokud true, přesměruje stderr do složky Logging
 
 Příklady spuštění:
 
@@ -162,6 +168,8 @@ Parametry:
 - `protocol`: Typ protokolu (`Tcp` nebo `Udp`).
 - `message`: Zpráva ve formátu TCP.
 - `byteMessage`: Zpráva ve formátu UDP.
+
+---
 
 #### Metody
 

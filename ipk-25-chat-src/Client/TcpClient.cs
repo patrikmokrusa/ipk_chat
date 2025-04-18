@@ -38,6 +38,11 @@ public class TcpClient(string serverIp, int serverPort) : ClientBase
             try
             {
                 if (msg != null) SendMessage(msg);
+                else
+                {
+                    Console.Error.WriteLine("CTRL + D");
+                    Stop();
+                }
             }
             catch (Exception e)
             {
@@ -60,8 +65,18 @@ public class TcpClient(string serverIp, int serverPort) : ClientBase
         var writer = new StreamWriter(_stream!, Encoding.ASCII);
         writer.AutoFlush = true;
         var msg = new Message.Message(ProtocolType.Tcp);
+        string strToSend;
+
+        try
+        {
+            strToSend = msg.CreateTcpMessage(message, DisplayName);
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine("ERROR: Message could not be parsed. " + e.Message);
+            return;
+        }
         
-        var strToSend = msg.CreateTcpMessage(message, DisplayName);
         if (msg.Type == MessageTypes.NoMessage)
         {
             Console.WriteLine("ERROR: Inputted msg not recognized");
