@@ -178,12 +178,8 @@ public class TcpClient(string serverIp, int serverPort) : ClientBase
 
             if (Automata.State == States.End)
             {
+                IsRunning = false;
                 Console.Error.WriteLine("READER: End state detected.");
-                if (toParse.Type == MessageTypes.Malformed)
-                {
-                    Console.WriteLine("ERROR: Malformed message recieved.");
-                    SendError("Malformed message recieved.");
-                }
                 Stop();
                 break;
             }
