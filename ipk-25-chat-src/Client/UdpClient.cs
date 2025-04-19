@@ -131,7 +131,7 @@ public class UdpClient(string serverIp, int serverPort, int timeout, int retryCo
             msg.Type != MessageTypes.Bye)
         {
             Console.Error.WriteLine("SEND MESSAGE: Unexpected message type: " + msg.Type);
-            Console.WriteLine("ERROR: Unexpected message type: " + msg.Type);
+            Console.WriteLine("ERROR: Unexpected message type: " + msg.Type + ", Expected: " + Automata.ExpectedMessageType + ".");
             return;
         }
         if (Automata.State == States.End) return;
@@ -167,6 +167,30 @@ public class UdpClient(string serverIp, int serverPort, int timeout, int retryCo
 
         }
         _messageIdCounter++;
+        WaitForReply(msg);
+    }
+
+    private void WaitForReply(Message.Message msg)
+    {
+        if (msg.Type == MessageTypes.Auth || msg.Type == MessageTypes.Join)
+        {
+            Console.Error.WriteLine("WAITING FOR REPLY FOR: " + msg.Type);
+            var sw = new Stopwatch();
+            sw.Reset();
+            sw.Start();
+
+            while (LastServerMessage.Type != MessageTypes.Reply)
+            {
+                Thread.Sleep(1);
+                if (sw.ElapsedMilliseconds >= timeout * retryCount)
+                {
+                    Console.WriteLine("ERROR: Reply timeout.");
+                    Stop();
+                    break;
+                }
+            }
+            Console.Error.WriteLine("REPLY RECEIVED: " + LastServerMessage.Type);
+        }
     }
 
 
@@ -216,6 +240,8 @@ public class UdpClient(string serverIp, int serverPort, int timeout, int retryCo
                 Environment.ExitCode = -1;
                 IsRunning = false; 
                 toParse.SetToMalformed();
+                SendConfirm(toParse.MessageId);
+
                 break;
             }
 
