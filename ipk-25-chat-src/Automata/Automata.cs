@@ -62,6 +62,7 @@ public class Automata : IAutomata
                 break;
         }
 
+        Console.Error.WriteLine("   AUTOMATA: NEW State: " + State);
         return ret;
     }
 
