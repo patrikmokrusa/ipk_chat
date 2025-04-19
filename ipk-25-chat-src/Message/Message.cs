@@ -117,6 +117,7 @@ public class Message
         switch (Type)
         {
             case MessageTypes.Err:
+                DisplayName = parts[2];
                 MessageContent = GetMessageContent((parts[0].Length +
                                                     parts[1].Length +
                                                     parts[2].Length +
