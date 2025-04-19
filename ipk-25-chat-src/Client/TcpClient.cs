@@ -1,4 +1,5 @@
-﻿using System.Net;
+﻿using System.Diagnostics;
+using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using ipk_25_chat.Enums.Automata;
@@ -179,6 +180,7 @@ public class TcpClient(string serverIp, int serverPort) : ClientBase
             {
                 IsRunning = false;
                 Console.Error.WriteLine("READER: End state detected.");
+                Stop();
                 break;
             }
             
@@ -189,6 +191,7 @@ public class TcpClient(string serverIp, int serverPort) : ClientBase
     {
         SendMessage("/bye");
         ByeSentFlag = true;
+        Environment.ExitCode = 0;
     }
 
     private void SendError(string message)
