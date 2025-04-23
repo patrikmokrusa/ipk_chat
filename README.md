@@ -470,5 +470,5 @@ V tomto scénáři jsem testoval zda klient pošle `BYE` při ukončení program
 
 ## Reference
 
-- [1] Zadání projektu - `https://git.fit.vutbr.cz/NESFIT/IPK-Projects/src/branch/master/Project_2`
-- [2] LLM pro generování kostry dokumentace tříd. - `https://github.com/features/copilot`
+[1]: Zadání projektu - `https://git.fit.vutbr.cz/NESFIT/IPK-Projects/src/branch/master/Project_2`
+[2]: LLM pro generování kostry dokumentace tříd. - `https://github.com/features/copilot`
