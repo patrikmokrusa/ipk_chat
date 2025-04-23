@@ -9,6 +9,7 @@
   - [UDP komunikace](#udp-komunikace)
   - [Třída Message](#třída-message)
   - [Třída Automata](#třída-automata)
+  - [Loggování](#loggování)
 - [Kompilace a spuštění](#kompilace-a-spuštění)
   - [Kompilace](#kompilace)
   - [Spuštění](#spuštění)
@@ -33,7 +34,7 @@
   - [UDP test](#udp-test)
   - [Command test](#command-test)
   - [Graceful exit test](#graceful-exit-test)
-- [Zdroje](#zdroje)
+- [Reference](#reference)
 
 ## Popis
 
@@ -107,6 +108,8 @@ Příklady spuštění:
 ./ipk25-chat -t udp -s ipk.fit.vutbr.cz -p 10000
 ```
 
+Ref [1]
+
 ### Uživatelské příkazy
 
 - `/auth {Username} {Secret} {DisplayName}` Přihlášení se k serveru. Pošle AUTH zprávu serveru a postará se o REPLY
@@ -114,6 +117,8 @@ Příklady spuštění:
 - `/rename {DisplayName}` Změna lokálního jména.
 - `/help` Vypíše pomoc.
 - `/bye` Šetrně terminuje program.
+
+Ref [1]
 
 ## Struktura programu
 
@@ -134,6 +139,8 @@ Příklady spuštění:
 - Class `Automata.cs` : Třída pro kontrolu aktuálního zprávu a nastavení očekávané zprávy.
 
 *Kostra následujících bloků (Dokumentace třidy `X`) byla vytvořena s pomocí LLM (nechal jsem si vypsat properties jednotlivých tříd do md a posléze jsem ručne doplnil popisky).*
+
+Ref [2]
 
 ---
 
@@ -161,70 +168,76 @@ Třída `Message` slouží k reprezentaci a abstrakci zpráv v rámci IPK-CHAT p
 public Message(ProtocolType protocol, string? message = null, byte[]? byteMessage = null)
 ```
 
-Inicializuje instanci třídy `Message`. Pokud nejsou poskytnuty žádné zprávy, nastaví výchozí hodnoty.
+- Inicializuje instanci třídy `Message`. Pokud nejsou poskytnuty žádné zprávy, nastaví výchozí hodnoty.
 
-Parametry:
+- Parametry:
 
-- `protocol`: Typ protokolu (`Tcp` nebo `Udp`).
-- `message`: Zpráva ve formátu TCP.
-- `byteMessage`: Zpráva ve formátu UDP.
+  - `protocol`: Typ protokolu (`Tcp` nebo `Udp`).
+  - `message`: Zpráva ve formátu TCP.
+  - `byteMessage`: Zpráva ve formátu UDP.
 
 ---
 
 #### Metody
 
+- ParseByteArray
+  - Parsuje zprávu ve formátu UDP z `_byteMessage`.
+
 ```csharp
 public void ParseByteArray()
 ```
 
-Parsuje zprávu ve formátu UDP z `_byteMessage`.
-
 ---
+
+- ParseMessage
+  - Parsuje zprávu ve formátu TCP z `_message`.
 
 ```csharp
 public void ParseMessage()
 ```
 
-Parsuje zprávu ve formátu TCP z `_message`.
-
 ---
+
+- CreateUdpMessage
+  - Vytváří zprávu ve formátu UDP na základě vstupního řetězce.
+
+  - Parametry:
+
+    - `str`: Obsah zprávy.
+    - `messageId`: Identifikátor zprávy.
+    - `displayName`: Zobrazované jméno uživatele.
+
+  -Return: Pole bajtů reprezentující zprávu.
 
 ```csharp
 public byte[] CreateUdpMessage(string str, ushort messageId, string? displayName = "ForgotToSetName")
 ```
 
-Vytváří zprávu ve formátu UDP na základě vstupního řetězce.
-
-Parametry:
-
-- `str`: Obsah zprávy.
-- `messageId`: Identifikátor zprávy.
-- `displayName`: Zobrazované jméno uživatele.
-
-Return: Pole bajtů reprezentující zprávu.
-
 ---
+
+- CreateTcpMessage
+
+  - Vytváří zprávu ve formátu TCP na základě vstupního řetězce.
+
+  - Parametry:
+
+    - `str`: Obsah zprávy.
+    - `displayName`: Zobrazované jméno uživatele.
+
+  - Return: Řetězec reprezentující zprávu.
 
 ```csharp
 public string CreateTcpMessage(string str, string? displayName = "ForgotToSetName")
 ```
 
-Vytváří zprávu ve formátu TCP na základě vstupního řetězce.
-
-Parametry:
-
-- `str`: Obsah zprávy.
-- `displayName`: Zobrazované jméno uživatele.
-
-Return: Řetězec reprezentující zprávu.
-
 ---
+
+- SetToMalformed
+  - Nastaví typ zprávy na `Malformed`, což indikuje, že zpráva je neplatná.
 
 ```csharp
 public void SetToMalformed()
 ```
-
-Nastaví typ zprávy na `Malformed`, což indikuje, že zpráva je neplatná.
 
 ---
 
@@ -249,60 +262,69 @@ Třída `TcpClient` implementuje klienta pro komunikaci přes TCP protokol. Děd
 public TcpClient(string serverIp, int serverPort)
 ```
 
-Parametry:
+- Parametry:
 
-- `serverIp`: IP adresa serveru, ke kterému se klient připojuje.
-- `serverPort`: Port serveru, ke kterému se klient připojuje.
+  - `serverIp`: IP adresa serveru, ke kterému se klient připojuje.
+  - `serverPort`: Port serveru, ke kterému se klient připojuje.
 
 ---
 
 #### Metody
 
+- Work
+
+  - Hlavní metoda klienta. Připojuje se k serveru, spouští vlákno pro čtení zpráv a zpracovává vstupy od uživatele.
+
 ```csharp
 protected override void Work()
 ```
 
-Hlavní metoda klienta. Připojuje se k serveru, spouští vlákno pro čtení zpráv a zpracovává vstupy od uživatele.
-
 ---
+
+- SendMessage
+  - Odesílá zprávu na server. Zpráva je nejprve zpracována a validována. Pokud je zpráva neplatná nebo neočekávaná, není odeslána.
+
+  - Parametry:
+
+    - `message`: Uživatelský input.
 
 ```csharp
 public override void SendMessage(string message)
 ```
 
-Odesílá zprávu na server. Zpráva je nejprve zpracována a validována. Pokud je zpráva neplatná nebo neočekávaná, není odeslána.
-
-Parametry:
-
-- `message`: Uživatelský input.
-
 ---
+
+- ReadMessage
+
+  - Čte zprávy ze serveru a zpracovává je.
 
 ```csharp
 protected override void ReadMessage()
 ```
 
-Čte zprávy ze serveru a zpracovává je.
-
 ---
+
+- HandleLastBye
+
+  - Odesílá poslední zprávu `BYE` na server při šetrném ukončení klienta.
 
 ```csharp
 protected override void HandleLastBye()
 ```
 
-Odesílá poslední zprávu `BYE` na server při šetrném ukončení klienta.
-
 ---
+
+- SendError
+
+  - Odesílá chybovou zprávu na server.
+
+  - Parametry:
+
+    - `message`: Message content chybové zprávy.
 
 ```csharp
 private void SendError(string message)
 ```
-
-Odesílá chybovou zprávu na server.
-
-Parametry:
-
-- `message`: Message content chybové zprávy.
 
 ---
 
@@ -331,85 +353,89 @@ Třída `UdpClient` implementuje klienta pro komuniksci přes UDP protokol. Děd
 public UdpClient(string serverIp, int serverPort, int timeout, int retryCount)
 ```
 
-Inicializuje UDP klienta s danou IP adresou, portem serveru, timeoutem a počtem opakování.
+- Inicializuje UDP klienta s danou IP adresou, portem serveru, timeoutem a počtem opakování.
 
-Parametry:
+- Parametry:
 
-- `serverIp`: IP adresa serveru, ke kterému se klient připojuje.
-- `serverPort`: Port serveru, ke kterému se klient připojuje.
-- `timeout`: Čas v ms pro čekání na potvrzení zprávy.
-- `retryCount`: Počet pokusů o znovuposlání odeslání zprávy.
+  - `serverIp`: IP adresa serveru, ke kterému se klient připojuje.
+  - `serverPort`: Port serveru, ke kterému se klient připojuje.
+  - `timeout`: Čas v ms pro čekání na potvrzení zprávy.
+  - `retryCount`: Počet pokusů o znovuposlání odeslání zprávy.
 
 ---
 
 #### Metody
 
+- Work
+
+  - Hlavní metoda klienta. Připojuje se k serveru, spouští čtení zpráv a zpracovává vstupy od uživatele.
+
 ```csharp
 protected override void Work()
 ```
 
-Hlavní metoda klienta. Připojuje se k serveru, spouští čtení zpráv a zpracovává vstupy od uživatele.
-
 ---
 
-```csharp
-public void PrintClientInfo()
-```
+- SendMessage
 
-Vypisuje informace o klientovi, jako je cílová IP adresa, port, timeout a počet opakování.
+  - Odesílá zprávu na server. Zpráva je nejprve zpracovánna a validována. Pokud je zpráva neplatná nebo neočekávaná, není odeslána.
 
----
+  - Parametry:
+
+    - `message`: Uživatelský input.
 
 ```csharp
 public override void SendMessage(string message)
 ```
 
-Odesílá zprávu na server. Zpráva je nejprve zpracovánna a validována. Pokud je zpráva neplatná nebo neočekávaná, není odeslána.
-
-Parametry:
-
-- `message`: Uživatelský input.
-
 ---
+
+- ReadMessage
+
+  - Čte zprávy ze serveru, zpracovává je a aktualizuje stav automatu.
 
 ```csharp
 protected override void ReadMessage()
 ```
 
-Čte zprávy ze serveru, zpracovává je a aktualizuje stav automatu.
-
 ---
+
+- SendConfirm
+
+  - Odesílá potvrzení přijaté zprávy na server.
+
+  - Parametry:
+
+    - `refMessageId`: Identifikátor zprávy, která má být potvrzena.
 
 ```csharp
 private void SendConfirm(ushort? refMessageId)
 ```
 
-Odesílá potvrzení přijaté zprávy na server.
-
-Parametry:
-
-- `refMessageId`: Identifikátor zprávy, která má být potvrzena.
-
 ---
+
+- SendErr
+
+  - Pošle error zprávu na server content chybové zprávy.
+
+  - Parametry:
+
+    - `messageId`: Identifikátor zprávy.
+    - `errMsg`: Chybová zpráva.
 
 ```csharp
 private void SendErr(ushort messageId, string errMsg)
 ```
 
-Pošle error zprávu na server content chybové zprávy.
-
-Parametry:
-
-- `messageId`: Identifikátor zprávy.
-- `errMsg`: Chybová zpráva.
-
 ---
+
+- HandleLastBye
+
+  - Odesílá poslední zprávu `BYE` na server při šetrném ukončení klienta.
 
 ```csharp
 protected override void HandleLastBye()
 ```
-
-Odesílá poslední zprávu `BYE` na server při šetrném ukončení klienta.
 
 ## Manuální Testy
 
@@ -442,6 +468,7 @@ V následujícím scénáři jsem otestoval commandy, které jsem v předchozíc
 
 V tomto scénáři jsem testoval zda klient pošle `BYE` při ukončení programu pomocí `Ctrl + C` a `Ctrl + D`. U udp se ujistím, zě nepošle `BYE`, pokud není ve stavu  `AUTH`.
 
-## Zdroje
+## Reference
 
-- `https://git.fit.vutbr.cz/NESFIT/IPK-Projects/src/branch/master/Project_2`
+- [1] Zadání projektu - `https://git.fit.vutbr.cz/NESFIT/IPK-Projects/src/branch/master/Project_2`
+- [2] LLM pro generování kostry dokumentace tříd. - `https://github.com/features/copilot`
